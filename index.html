@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>XMZ Mining Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ea; --panel:#ffffff; --panel2:#f4f6f0; --ink:#131a12; --muted:#5d6a5c;
+  --line:#d8ded2; --accent:#4d7c0f; --accent-bright:#84cc16; --accent-ink:#ffffff;
+  --amber:#b45309; --cyan:#0e7490; --red:#b91c1c; --coin1:#facc15; --coin2:#a16207;
+  --shadow:0 10px 30px rgba(30,45,20,.10); --log-bg:#141a12; --log-ink:#b7e38a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0a0f0a; --panel:#121812; --panel2:#171f16; --ink:#edf5e6; --muted:#9db096;
+    --line:#263324; --accent:#a3e635; --accent-bright:#bef264; --accent-ink:#16210a;
+    --amber:#fbbf24; --cyan:#22d3ee; --red:#f87171; --coin1:#fde047; --coin2:#ca8a04;
+    --shadow:0 14px 36px rgba(0,0,0,.45); --log-bg:#070b06; --log-ink:#a3e635;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  background-image:radial-gradient(circle at 15% -5%, color-mix(in srgb,var(--accent-bright) 16%,transparent), transparent 42%),
+                   radial-gradient(circle at 95% 0%, color-mix(in srgb,var(--cyan) 12%,transparent), transparent 38%);
+  background-attachment:fixed;
+}
+button{font-family:inherit; min-height:40px; cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1220px;margin:0 auto;padding:14px 14px 40px}
+
+/* ---- stats bar ---- */
+.stats{
+  position:sticky; top:10px; z-index:20;
+  display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:1px;
+  background:var(--line); border:1px solid var(--line); border-radius:16px; overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.stat{background:var(--panel); padding:10px 14px; min-width:0}
+.stat .label{font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+.stat .value{font-family:"IBM Plex Mono",monospace; font-size:clamp(17px,3.4vw,26px); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.stat .sub{font-size:11px; color:var(--muted); font-family:"IBM Plex Mono",monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.stat.balance .value{color:var(--accent)}
+@media (prefers-color-scheme: dark){ .stat.balance .value{color:var(--accent-bright)} }
+
+/* ---- layout ---- */
+.grid{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:16px; margin-top:16px; align-items:start}
+.grid>*{min-width:0}
+@media (max-width:880px){ .grid{grid-template-columns:minmax(0,1fr)} .stats{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); } .stat:nth-child(3),.stat:nth-child(4){border-top:1px solid var(--line)} }
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow)}
+.panel-pad{padding:18px}
+h1{font-size:clamp(24px,4.5vw,36px); line-height:1.05; margin:0 0 6px; font-weight:900; letter-spacing:-.02em}
+h1 .x{color:var(--accent)}
+@media (prefers-color-scheme: dark){ h1 .x{color:var(--accent-bright)} }
+.lede{color:var(--muted); margin:0; font-size:14.5px; line-height:1.55; max-width:52ch}
+.how{display:flex; flex-wrap:wrap; gap:6px; margin-top:14px}
+.how span{font-size:11.5px; font-weight:600; border:1px solid var(--line); background:var(--panel2); border-radius:999px; padding:6px 10px}
+
+/* ---- mine arena ---- */
+.arena{margin-top:16px; text-align:center; position:relative; overflow:hidden}
+.arena::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background-image:linear-gradient(color-mix(in srgb,var(--line) 55%,transparent) 1px,transparent 1px),
+                   linear-gradient(90deg,color-mix(in srgb,var(--line) 55%,transparent) 1px,transparent 1px);
+  background-size:34px 34px; mask-image:radial-gradient(circle at 50% 42%,#000 30%,transparent 78%);}
+.arena>*{position:relative}
+.hashline{font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--muted); word-break:break-all; min-height:16px}
+.coin-btn{
+  margin:18px auto 6px; width:min(216px,58vw); aspect-ratio:1; border-radius:50%;
+  border:none; position:relative; display:grid; place-items:center;
+  background:radial-gradient(circle at 32% 28%, #fef9c3, var(--coin1) 42%, var(--coin2) 96%);
+  box-shadow:0 18px 40px rgba(161,98,7,.35), inset 0 -10px 24px rgba(120,53,15,.45), inset 0 8px 18px rgba(255,255,255,.55);
+  transition:transform .07s ease; -webkit-tap-highlight-color:transparent; touch-action:manipulation; user-select:none;
+}
+.coin-btn::after{content:""; position:absolute; inset:11px; border-radius:50%; border:2px dashed rgba(120,53,15,.5)}
+.coin-btn:active{transform:scale(.955)}
+.coin-btn .face{text-align:center; color:#713f12; pointer-events:none}
+.coin-btn .pick{font-size:44px; line-height:1; display:block}
+.coin-btn .ticker{font-weight:900; font-size:34px; letter-spacing:.04em; display:block; margin-top:2px}
+.coin-btn .algo{font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.22em; display:block}
+.mine-hint{font-weight:700; font-size:15px}
+.mine-sub{color:var(--muted); font-size:12.5px; margin-top:3px; font-family:"IBM Plex Mono",monospace}
+.combo{height:22px; margin-top:8px; font-family:"IBM Plex Mono",monospace; font-weight:700; color:var(--amber); font-size:13px}
+.float-num{position:absolute; font-family:"IBM Plex Mono",monospace; font-weight:700; color:var(--accent);
+  pointer-events:none; animation:floatUp .95s ease-out forwards; z-index:5; text-shadow:0 1px 0 var(--panel)}
+@media (prefers-color-scheme: dark){ .float-num{color:var(--accent-bright)} }
+.float-num.crit{color:var(--amber); font-size:20px}
+@keyframes floatUp{from{opacity:1; transform:translate(-50%,0)} to{opacity:0; transform:translate(-50%,-92px)}}
+@media (prefers-reduced-motion: reduce){ .float-num{animation:none; opacity:0} .coin-btn{transition:none} }
+
+/* block progress */
+.blockbox{margin-top:14px; text-align:left; border:1px solid var(--line); background:var(--panel2); border-radius:14px; padding:13px 15px}
+.blockbox .row{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12.5px}
+.blockbox .row b{font-family:"IBM Plex Mono",monospace}
+.bar{height:12px; border-radius:999px; background:color-mix(in srgb,var(--line) 70%,transparent); overflow:hidden; margin:9px 0 7px}
+.bar>i{display:block; height:100%; width:0%; border-radius:999px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-bright)); transition:width .35s ease}
+.block-meta{display:flex; gap:14px; flex-wrap:wrap; font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--muted)}
+
+/* market */
+.market{margin-top:16px}
+.market-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+.market h2,.shop h2{font-size:16px; margin:0; font-weight:800}
+.price{font-family:"IBM Plex Mono",monospace; font-weight:700; font-size:19px}
+.price .chg{font-size:12px; margin-left:6px}
+.up{color:var(--accent)} .down{color:var(--red)}
+@media (prefers-color-scheme: dark){ .up{color:var(--accent-bright)} }
+.spark{width:100%; height:64px; display:block; margin-top:8px}
+.market-note{font-size:11px; color:var(--muted); margin-top:6px}
+.portfolio{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.portfolio div{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--panel2)}
+.portfolio .label{font-size:10px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--muted)}
+.portfolio .v{font-family:"IBM Plex Mono",monospace; font-weight:700; font-size:16px; margin-top:2px}
+
+/* log */
+.logpanel{margin-top:16px; background:var(--log-bg); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:var(--shadow)}
+.logpanel header{display:flex; justify-content:space-between; align-items:center; padding:11px 16px; border-bottom:1px solid rgba(163,230,53,.18)}
+.logpanel h2{font-size:12px; margin:0; letter-spacing:.16em; text-transform:uppercase; color:#d9f99d; font-family:"IBM Plex Mono",monospace}
+.dot{width:8px;height:8px;border-radius:50%;background:#a3e635;display:inline-block;margin-right:7px;box-shadow:0 0 8px #a3e635}
+#log{margin:0; padding:12px 16px 14px; list-style:none; font-family:"IBM Plex Mono",monospace; font-size:12px; line-height:1.75; color:var(--log-ink); height:168px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end}
+#log li{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#log .dim{color:#7d9b6a} #log .gold{color:#facc15} #log .cyan{color:#67e8f9}
+
+/* ---- shop ---- */
+.shop{overflow:hidden}
+.shop-head{padding:16px 18px 0; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+.bulk{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden}
+.bulk button{border:none; background:var(--panel2); color:var(--muted); font-weight:700; padding:0 16px; font-size:13px}
+.bulk button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+.tabs{display:flex; gap:6px; padding:14px 18px 0; flex-wrap:wrap}
+.tabs button{border:1px solid var(--line); background:var(--panel2); color:var(--ink); font-weight:700;
+  border-radius:999px; padding:0 16px; font-size:13.5px; position:relative}
+.tabs button[aria-selected="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.tabs .badge{background:var(--amber); color:#fff; border-radius:999px; font-size:10.5px; padding:1px 7px; margin-left:6px; font-family:"IBM Plex Mono",monospace}
+.tabpage{padding:14px 18px 18px}
+.item{display:flex; gap:13px; align-items:center; width:100%; text-align:left;
+  border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+  border-radius:15px; padding:13px 14px; margin-bottom:10px; transition:border-color .15s, transform .1s}
+.item:not(:disabled):hover{border-color:var(--accent)}
+.item:not(:disabled):active{transform:scale(.99)}
+.item:disabled{opacity:.52; cursor:not-allowed}
+.item .icon{flex:0 0 46px; width:46px; height:46px; border-radius:13px; display:grid; place-items:center; font-size:23px;
+  background:color-mix(in srgb,var(--accent-bright) 18%,var(--panel)); border:1px solid var(--line)}
+.item .body{flex:1; min-width:0}
+.item .name{font-weight:800; font-size:15px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap}
+.item .owned{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--cyan); font-weight:700}
+.item .desc{display:block; font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.45}
+.item .yield{display:block; font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--accent); font-weight:600; margin-top:3px}
+@media (prefers-color-scheme: dark){ .item .yield{color:var(--accent-bright)} }
+.item .cost{flex:0 0 auto; text-align:right}
+.item .cost .amt{font-family:"IBM Plex Mono",monospace; font-weight:700; font-size:15px; white-space:nowrap}
+.item .cost .unit{font-size:10px; letter-spacing:.12em; color:var(--muted); font-weight:700}
+.item.owned-upgrade{opacity:.75}
+.item.owned-upgrade .cost .amt{color:var(--accent)}
+.quest-progress{height:7px; border-radius:999px; background:color-mix(in srgb,var(--line) 75%,transparent); overflow:hidden; margin-top:7px}
+.quest-progress>i{display:block; height:100%; background:var(--cyan); border-radius:999px; transition:width .3s}
+.claimable{border-color:var(--amber) !important; box-shadow:0 0 0 1px var(--amber)}
+.empty-note{color:var(--muted); font-size:13px; text-align:center; padding:14px 0 4px}
+
+/* footer controls */
+.controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center}
+.btn{border:1px solid var(--line); background:var(--panel); color:var(--ink); font-weight:700;
+  border-radius:999px; padding:0 18px; font-size:13.5px; box-shadow:var(--shadow)}
+.btn.danger{color:var(--red)}
+.session-note{font-size:11.5px; color:var(--muted)}
+dialog{border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--ink);
+  padding:22px; max-width:min(400px,calc(100vw - 32px)); box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px; font-size:19px}
+dialog p{color:var(--muted); line-height:1.55; font-size:14px}
+dialog .row{display:flex; gap:10px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.toast{position:fixed; left:50%; bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px); background:var(--ink); color:var(--bg); font-weight:700; font-size:14px;
+  padding:12px 20px; border-radius:999px; opacity:0; pointer-events:none; transition:.25s; z-index:50; max-width:calc(100vw - 28px); text-align:center}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="stats" role="region" aria-label="Mining stats">
+    <div class="stat balance">
+      <div class="label">Wallet Balance</div>
+      <div class="value" id="stBalance">0 XMZ</div>
+      <div class="sub" id="stBalanceUsd">≈ $0.0000 USDT</div>
+    </div>
+    <div class="stat">
+      <div class="label">Hashrate</div>
+      <div class="value" id="stHash">0 KH/s</div>
+      <div class="sub" id="stWorkers">0 workers online</div>
+    </div>
+    <div class="stat">
+      <div class="label">Mining Yield</div>
+      <div class="value" id="stYield">0 /s</div>
+      <div class="sub">XMZ per second</div>
+    </div>
+    <div class="stat">
+      <div class="label">Block Height</div>
+      <div class="value" id="stHeight">#1</div>
+      <div class="sub" id="stBlocks">0 blocks found</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="panel panel-pad">
+        <h1>XMZ <span class="x">Mining</span> Game</h1>
+        <p class="lede">Run your own mining operation. Submit shares, grow your hashrate with workers and rigs, find blocks, and stack XMZ. Every block you find pays a bonus on top of your pool rewards.</p>
+        <div class="how" aria-label="How to play">
+          <span>1 · Tap the coin to mine shares</span>
+          <span>2 · Buy workers for idle hashrate</span>
+          <span>3 · Find blocks for bonus XMZ</span>
+          <span>4 · Claim quest rewards</span>
+        </div>
+      </section>
+
+      <section class="panel panel-pad arena" id="arena" aria-label="Mining arena">
+        <div class="hashline" id="hashLine">randomx · nonce 0 · awaiting first share…</div>
+        <button class="coin-btn" id="mineBtn" aria-label="Mine XMZ — tap to submit a share">
+          <span class="face">
+            <span class="pick" aria-hidden="true">⛏️</span>
+            <span class="ticker">XMZ</span>
+            <span class="algo">RANDOMX · CPU</span>
+          </span>
+        </button>
+        <div class="mine-hint">Tap to mine</div>
+        <div class="mine-sub" id="clickPower">+1 XMZ per share</div>
+        <div class="combo" id="combo" aria-live="polite"></div>
+
+        <div class="blockbox">
+          <div class="row">
+            <span>⛓️ Next block <b id="nextBlock">#2</b></span>
+            <span>Block reward bonus <b id="blockReward">50 XMZ</b></span>
+          </div>
+          <div class="bar" role="progressbar" aria-label="Progress to next block" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="blockBarWrap">
+            <i id="blockBar"></i>
+          </div>
+          <div class="block-meta">
+            <span id="metaDiff">difficulty 100</span>
+            <span id="metaNet">network 1.79 MH/s</span>
+            <span id="metaShare">your share 0.00%</span>
+            <span>pool fee 1%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel panel-pad market" aria-label="Simulated market">
+        <div class="market-head">
+          <h2>XMZ / USDT</h2>
+          <div class="price"><span id="priceNow">$0.000630</span><span class="chg up" id="priceChg">+0.00%</span></div>
+        </div>
+        <svg class="spark" id="spark" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
+          <polyline id="sparkLine" fill="none" stroke="var(--accent-bright)" stroke-width="2.5" stroke-linejoin="round" points=""/>
+        </svg>
+        <div class="portfolio">
+          <div><div class="label">Portfolio Value</div><div class="v" id="pfValue">$0.0000</div></div>
+          <div><div class="label">Total Mined (lifetime)</div><div class="v" id="pfMined">0 XMZ</div></div>
+        </div>
+        <p class="market-note">Simulated in-game price for fun — not a live market quote.</p>
+      </section>
+
+      <section class="logpanel" aria-label="Miner log">
+        <header><h2><span class="dot"></span>Miner Log</h2><span class="mono" style="font-size:11px;color:#7d9b6a">stratum+tcp · pool zero</span></header>
+        <ul id="log" aria-live="polite"></ul>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel shop" aria-label="Shop">
+        <div class="shop-head">
+          <h2>Mining Shop</h2>
+          <div class="bulk" role="group" aria-label="Buy quantity">
+            <button id="bulk1" aria-pressed="true">×1</button>
+            <button id="bulk10" aria-pressed="false">×10</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Shop categories">
+          <button role="tab" id="tab-workers" aria-selected="true" data-tab="workers">Workers</button>
+          <button role="tab" id="tab-upgrades" aria-selected="false" data-tab="upgrades">Upgrades</button>
+          <button role="tab" id="tab-quests" aria-selected="false" data-tab="quests">Quests<span class="badge" id="questBadge" hidden>0</span></button>
+        </div>
+        <div class="tabpage" id="page-workers" role="tabpanel" aria-labelledby="tab-workers"></div>
+        <div class="tabpage" id="page-upgrades" role="tabpanel" aria-labelledby="tab-upgrades" hidden></div>
+        <div class="tabpage" id="page-quests" role="tabpanel" aria-labelledby="tab-quests" hidden></div>
+      </section>
+
+      <div class="controls">
+        <button class="btn" id="soundBtn" aria-pressed="false">🔇 Sound off</button>
+        <button class="btn danger" id="resetBtn">Reset game</button>
+        <span class="session-note">Progress lives in this tab — closing it resets your rig.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="resetDialog" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">Reset your mining operation?</h2>
+  <p>Your balance, workers, upgrades, blocks, and quest progress will be wiped and you will start again from zero hashrate.</p>
+  <div class="row">
+    <button class="btn" id="resetCancel">Keep mining</button>
+    <button class="btn primary" id="resetConfirm">Yes, reset</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- game data ---------- */
+var WORKERS = [
+  {id:"thread",  icon:"🧵", name:"CPU Thread",      desc:"One humble thread on your home PC. Every farm starts somewhere.", baseCost:15,      hash:0.2},
+  {id:"laptop",  icon:"💻", name:"Laptop Miner",    desc:"An old laptop mining 24/7 in the corner of the room.",           baseCost:110,     hash:1.1},
+  {id:"vps",     icon:"☁️", name:"VPS Node",        desc:"A rented cloud server hashing around the clock.",                baseCost:650,     hash:6.5},
+  {id:"ryzen",   icon:"🖥️", name:"Ryzen Rig",       desc:"A dedicated desktop build tuned for RandomX.",                   baseCost:3800,    hash:38},
+  {id:"xeon",    icon:"🗄️", name:"Dual Xeon Server",desc:"Rack hardware with cores for days and ECC memory.",              baseCost:22000,   hash:240},
+  {id:"farm",    icon:"🏭", name:"Mining Farm",     desc:"Rows of rigs, industrial cooling, serious hashrate.",            baseCost:135000,  hash:1550},
+  {id:"dc",      icon:"🏢", name:"Data Center",     desc:"Your own hall of servers pointed at the pool.",                  baseCost:850000,  hash:10200},
+  {id:"hpc",     icon:"🚀", name:"HPC Cluster",     desc:"A supercomputing cluster. The network feels your presence.",     baseCost:5600000, hash:72000}
+];
+var UPGRADES = [
+  {id:"overclock", icon:"⚡", name:"Overclock",        desc:"Push your clocks. Click power ×2.",                     cost:250,     kind:"click", mult:2},
+  {id:"hugepages", icon:"🧠", name:"Huge Pages",       desc:"Memory tuning for RandomX. All hashrate +25%.",         cost:1200,    kind:"hash",  mult:1.25},
+  {id:"stratum",   icon:"📡", name:"Stratum Boost",    desc:"Lower latency to the pool. Click power ×2.",            cost:6000,    kind:"click", mult:2},
+  {id:"cooling",   icon:"❄️", name:"Liquid Cooling",   desc:"Sustained boost clocks. All hashrate +40%.",            cost:30000,   kind:"hash",  mult:1.4},
+  {id:"luckypool", icon:"🍀", name:"Lucky Pool",       desc:"Block reward bonus ×2. Fortune favors your shares.",    cost:90000,   kind:"block", mult:2},
+  {id:"msr",       icon:"🔧", name:"MSR Mod",          desc:"Register-level tuning. All hashrate +60%.",             cost:420000,  kind:"hash",  mult:1.6},
+  {id:"asicbrain", icon:"🤖", name:"Auto-Tuning AI",   desc:"An optimizer squeezing every cycle. Click power ×3.",  cost:1500000, kind:"click", mult:3},
+  {id:"zerofee",   icon:"🏆", name:"VIP Pool Tier",    desc:"Premium routing and priority shares. Hashrate ×2.",     cost:6000000, kind:"hash",  mult:2}
+];
+var QUESTS = [
+  {id:"q_clicks100",  icon:"⛏️", name:"First Shares",      desc:"Submit 100 shares by tapping the coin.",      target:100,     metric:"clicks",  reward:150},
+  {id:"q_workers10",  icon:"👷", name:"Growing Crew",      desc:"Own 10 workers in total.",                    target:10,      metric:"workers", reward:800},
+  {id:"q_block1",     icon:"⛓️", name:"Block Finder",      desc:"Find your first block.",                      target:1,       metric:"blocks",  reward:500},
+  {id:"q_mined10k",   icon:"🪙", name:"Stacking Sats… XMZ",desc:"Mine 10,000 XMZ lifetime.",                   target:10000,   metric:"mined",   reward:2500},
+  {id:"q_hash100",    icon:"📈", name:"100 KH/s Club",     desc:"Reach 100 KH/s total hashrate.",              target:100,     metric:"hash",    reward:6000},
+  {id:"q_blocks10",   icon:"🧱", name:"Chain Builder",     desc:"Find 10 blocks.",                             target:10,      metric:"blocks",  reward:20000},
+  {id:"q_workers50",  icon:"🏭", name:"Full Operation",    desc:"Own 50 workers in total.",                    target:50,      metric:"workers", reward:60000},
+  {id:"q_mined1m",    icon:"🐋", name:"Whale Wallet",      desc:"Mine 1,000,000 XMZ lifetime.",                target:1000000, metric:"mined",   reward:250000}
+];
+
+/* ---------- state ---------- */
+var S;
+function freshState(){
+  return {
+    balance:0, lifetimeMined:0, clicks:0, blocksFound:0, height:1,
+    blockProgress:0, difficulty:100,
+    workers:{}, upgrades:{}, questsClaimed:{},
+    price:0.000630, priceHistory:[], nonce:0
+  };
+}
+S = freshState();
+for (var i=0;i<42;i++){ S.priceHistory.push(S.price); }
+var bulk = 1, soundOn = false, audioCtx = null;
+var comboCount = 0, comboUntil = 0, lastClickAt = 0;
+
+/* ---------- helpers ---------- */
+function fmt(n){
+  if (!isFinite(n)) return "∞";
+  if (n < 1000) return (Math.round(n*10)/10).toString().replace(/\.0$/,"");
+  var units = ["K","M","B","T","Qa","Qi"];
+  var u = -1;
+  while (n >= 1000 && u < units.length-1){ n /= 1000; u++; }
+  return (n >= 100 ? Math.round(n) : Math.round(n*10)/10) + units[u];
+}
+function fmtHash(khs){
+  if (khs < 1000) return fmt(khs) + " KH/s";
+  if (khs < 1000000) return fmt(khs/1000) + " MH/s";
+  return fmt(khs/1000000) + " GH/s";
+}
+function hashMult(){
+  var m = 1;
+  UPGRADES.forEach(function(u){ if (u.kind==="hash" && S.upgrades[u.id]) m *= u.mult; });
+  return m;
+}
+function clickPower(){
+  var p = 1;
+  UPGRADES.forEach(function(u){ if (u.kind==="click" && S.upgrades[u.id]) p *= u.mult; });
+  return p;
+}
+function blockMult(){
+  var m = 1;
+  UPGRADES.forEach(function(u){ if (u.kind==="block" && S.upgrades[u.id]) m *= u.mult; });
+  return m;
+}
+function rawHashrate(){
+  var h = 0;
+  WORKERS.forEach(function(w){ h += (S.workers[w.id]||0) * w.hash; });
+  return h * hashMult();
+}
+function yieldPerSec(){ return rawHashrate() * 0.5 * 0.99; } /* 1 KH/s ≈ 0.5 XMZ/s, minus 1% pool fee */
+function totalWorkers(){
+  var t = 0;
+  WORKERS.forEach(function(w){ t += (S.workers[w.id]||0); });
+  return t;
+}
+function blockReward(){ return Math.round((50 + S.height * 4) * blockMult()); }
+function workerCost(w, count){
+  var owned = S.workers[w.id] || 0, total = 0;
+  for (var k=0;k<count;k++) total += w.baseCost * Math.pow(1.15, owned + k);
+  return Math.ceil(total);
+}
+function questValue(q){
+  if (q.metric==="clicks") return S.clicks;
+  if (q.metric==="workers") return totalWorkers();
+  if (q.metric==="blocks") return S.blocksFound;
+  if (q.metric==="mined") return S.lifetimeMined;
+  if (q.metric==="hash") return rawHashrate();
+  return 0;
+}
+function randHex(len){
+  var chars = "0123456789abcdef", out = "";
+  for (var k=0;k<len;k++) out += chars[Math.floor(Math.random()*16)];
+  return out;
+}
+
+/* ---------- log / toast / sound ---------- */
+function log(html, cls){
+  var li = document.createElement("li");
+  if (cls) li.className = cls;
+  li.innerHTML = html;
+  var ul = $("log");
+  ul.appendChild(li);
+  while (ul.children.length > 9) ul.removeChild(ul.firstChild);
+}
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function beep(freq, dur, type){
+  if (!soundOn) return;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur||0.12));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (dur||0.12));
+  }catch(e){}
+}
+
+/* ---------- core actions ---------- */
+function earn(amount){
+  S.balance += amount;
+  S.lifetimeMined += amount;
+}
+function addBlockProgress(amount){
+  S.blockProgress += amount;
+  while (S.blockProgress >= S.difficulty){
+    S.blockProgress -= S.difficulty;
+    S.height += 1;
+    S.blocksFound += 1;
+    var reward = blockReward();
+    earn(reward);
+    S.difficulty = Math.round(S.difficulty * 1.22 + 25);
+    log("⛓️ <span class='gold'>BLOCK FOUND</span> height #" + S.height + " · bonus +" + fmt(reward) + " XMZ · hash " + randHex(12) + "…");
+    toast("⛓️ Block #" + S.height + " found! +" + fmt(reward) + " XMZ bonus");
+    beep(880, 0.18, "triangle"); setTimeout(function(){ beep(1320, 0.22, "triangle"); }, 110);
+  }
+}
+function mineShare(ev){
+  var now = Date.now();
+  if (now - lastClickAt < 1400) comboCount = Math.min(comboCount + 1, 40); else comboCount = 1;
+  lastClickAt = now; comboUntil = now + 1400;
+  var comboMult = 1 + Math.floor(comboCount / 10) * 0.5; /* +50% every 10 rapid shares */
+  var crit = Math.random() < 0.05;
+  var gain = clickPower() * comboMult * (crit ? 5 : 1);
+  earn(gain);
+  S.clicks += 1;
+  S.nonce += Math.floor(Math.random()*900000) + 100000;
+  addBlockProgress(2.2 * comboMult + rawHashrate() * 0.004);
+  $("hashLine").textContent = "randomx · nonce " + S.nonce.toLocaleString("en-US") + " · " + randHex(40) + "…";
+  if (crit) log("💥 <span class='gold'>CRITICAL SHARE</span> accepted · +" + fmt(gain) + " XMZ");
+  else if (S.clicks % 7 === 0) log("<span class='dim'>share accepted</span> · diff " + fmt(S.difficulty) + " · +" + fmt(gain) + " XMZ");
+  beep(crit ? 1180 : 620 + Math.random()*160, 0.07, "square");
+  spawnFloat(gain, crit, ev);
+  render();
+}
+function spawnFloat(gain, crit, ev){
+  var arena = $("arena"), btn = $("mineBtn");
+  var el = document.createElement("span");
+  el.className = "float-num" + (crit ? " crit" : "");
+  el.textContent = "+" + fmt(gain) + (crit ? " CRIT!" : "");
+  var aRect = arena.getBoundingClientRect(), bRect = btn.getBoundingClientRect();
+  var x = bRect.left - aRect.left + bRect.width/2 + (Math.random()*90 - 45);
+  var y = bRect.top - aRect.top + 24;
+  if (ev && ev.clientX){ x = ev.clientX - aRect.left; y = ev.clientY - aRect.top - 10; }
+  el.style.left = x + "px"; el.style.top = y + "px";
+  arena.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 980);
+}
+function buyWorker(w){
+  var cost = workerCost(w, bulk);
+  if (S.balance < cost) return;
+  S.balance -= cost;
+  S.workers[w.id] = (S.workers[w.id]||0) + bulk;
+  log("👷 worker online · <span class='cyan'>" + w.name + " ×" + bulk + "</span> · hashrate now " + fmtHash(rawHashrate()));
+  beep(520, 0.1, "triangle");
+  render();
+}
+function buyUpgrade(u){
+  if (S.upgrades[u.id] || S.balance < u.cost) return;
+  S.balance -= u.cost;
+  S.upgrades[u.id] = true;
+  log("🔧 upgrade installed · <span class='cyan'>" + u.name + "</span>");
+  toast("🔧 " + u.name + " installed");
+  beep(740, 0.14, "triangle");
+  render();
+}
+function claimQuest(q){
+  if (S.questsClaimed[q.id] || questValue(q) < q.target) return;
+  S.questsClaimed[q.id] = true;
+  earn(q.reward);
+  log("🏅 quest complete · <span class='gold'>" + q.name + "</span> · +" + fmt(q.reward) + " XMZ");
+  toast("🏅 Quest complete: +" + fmt(q.reward) + " XMZ");
+  beep(990, 0.16, "triangle");
+  render();
+}
+
+/* ---------- shop rendering (built once, updated in place) ---------- */
+var shopRefs = {workers:{}, upgrades:{}, quests:{}};
+function buildItem(icon, onClick, withProgress){
+  var b = document.createElement("button");
+  b.className = "item";
+  b.innerHTML =
+    "<span class='icon' aria-hidden='true'>" + icon + "</span>" +
+    "<span class='body'><span class='name'><span class='nm'></span> <span class='owned'></span></span>" +
+      "<span class='desc'></span><span class='yield'></span>" +
+      (withProgress ? "<span class='quest-progress' style='display:block'><i></i></span>" : "") +
+    "</span>" +
+    "<span class='cost'><span class='amt'></span><br><span class='unit'></span></span>";
+  if (onClick) b.addEventListener("click", onClick);
+  return {
+    btn:b, name:b.querySelector(".nm"), owned:b.querySelector(".owned"),
+    desc:b.querySelector(".desc"), yieldEl:b.querySelector(".yield"),
+    amt:b.querySelector(".amt"), unit:b.querySelector(".unit"),
+    bar:b.querySelector(".quest-progress > i")
+  };
+}
+function buildShop(){
+  var wp = $("page-workers"); wp.innerHTML = "";
+  WORKERS.forEach(function(w){
+    var r = buildItem(w.icon, (function(ww){ return function(){ buyWorker(ww); }; })(w), false);
+    r.name.textContent = w.name; r.desc.textContent = w.desc;
+    shopRefs.workers[w.id] = r; wp.appendChild(r.btn);
+  });
+  var up = $("page-upgrades"); up.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var r = buildItem(u.icon, (function(uu){ return function(){ buyUpgrade(uu); }; })(u), false);
+    r.name.textContent = u.name; r.desc.textContent = u.desc; r.yieldEl.remove();
+    shopRefs.upgrades[u.id] = r; up.appendChild(r.btn);
+  });
+  var note = document.createElement("p");
+  note.className = "empty-note"; note.id = "upgradesDone"; note.hidden = true;
+  note.textContent = "Every upgrade installed. Your rig is fully tuned. \u{1F3C6}";
+  up.appendChild(note);
+  var qp = $("page-quests"); qp.innerHTML = "";
+  QUESTS.forEach(function(q){
+    var r = buildItem(q.icon, (function(qq){ return function(){ claimQuest(qq); }; })(q), true);
+    r.name.textContent = q.name; r.yieldEl.remove();
+    shopRefs.quests[q.id] = r; qp.appendChild(r.btn);
+  });
+}
+function renderShop(){
+  WORKERS.forEach(function(w){
+    var r = shopRefs.workers[w.id]; if (!r) return;
+    var owned = S.workers[w.id] || 0, cost = workerCost(w, bulk);
+    r.owned.textContent = owned ? "\u00D7" + owned + " owned" : "";
+    r.yieldEl.textContent = "+" + fmt(w.hash * bulk * hashMult()) + " KH/s \u00B7 +" + fmt(w.hash * bulk * hashMult() * 0.5 * 0.99) + " XMZ/s";
+    r.amt.textContent = fmt(cost);
+    r.unit.textContent = "XMZ" + (bulk > 1 ? " \u00B7 \u00D7" + bulk : "");
+    r.btn.disabled = S.balance < cost;
+  });
+  var anyLeft = false;
+  UPGRADES.forEach(function(u){
+    var r = shopRefs.upgrades[u.id]; if (!r) return;
+    var owned = !!S.upgrades[u.id];
+    if (!owned) anyLeft = true;
+    r.owned.textContent = owned ? "installed" : "";
+    r.amt.textContent = owned ? "\u2713" : fmt(u.cost);
+    r.unit.textContent = owned ? "ACTIVE" : "XMZ";
+    r.btn.disabled = owned || S.balance < u.cost;
+    r.btn.classList.toggle("owned-upgrade", owned);
+  });
+  var doneNote = $("upgradesDone");
+  if (doneNote) doneNote.hidden = anyLeft;
+  var claimable = 0;
+  QUESTS.forEach(function(q){
+    var r = shopRefs.quests[q.id]; if (!r) return;
+    var val = questValue(q), done = val >= q.target, claimed = !!S.questsClaimed[q.id];
+    if (done && !claimed) claimable++;
+    r.owned.textContent = claimed ? "claimed \u2713" : (done ? "ready to claim!" : "");
+    r.desc.textContent = q.desc + " Progress: " + fmt(Math.min(val, q.target)) + " / " + fmt(q.target) + ".";
+    r.amt.textContent = claimed ? "\u2713" : "+" + fmt(q.reward);
+    r.unit.textContent = claimed ? "DONE" : "XMZ REWARD";
+    r.btn.disabled = claimed || !done;
+    r.btn.classList.toggle("claimable", done && !claimed);
+    if (r.bar) r.bar.style.width = Math.min(100, claimed ? 100 : (val / q.target) * 100) + "%";
+  });
+  var badge = $("questBadge");
+  badge.hidden = claimable === 0;
+  badge.textContent = claimable;
+}
+
+/* ---------- main render ---------- */
+function render(){
+  var hash = rawHashrate(), y = yieldPerSec();
+  $("stBalance").textContent = fmt(Math.floor(S.balance)) + " XMZ";
+  $("stBalanceUsd").textContent = "≈ $" + (S.balance * S.price).toFixed(4) + " USDT";
+  $("stHash").textContent = fmtHash(hash);
+  $("stWorkers").textContent = totalWorkers() + " workers online";
+  $("stYield").textContent = fmt(y) + " /s";
+  $("stHeight").textContent = "#" + S.height;
+  $("stBlocks").textContent = S.blocksFound + " blocks found";
+  $("clickPower").textContent = "+" + fmt(clickPower()) + " XMZ per share · 5% crit ×5";
+  $("nextBlock").textContent = "#" + (S.height + 1);
+  $("blockReward").textContent = fmt(blockReward()) + " XMZ";
+  var pct = Math.min(100, (S.blockProgress / S.difficulty) * 100);
+  $("blockBar").style.width = pct + "%";
+  $("blockBarWrap").setAttribute("aria-valuenow", Math.round(pct));
+  $("metaDiff").textContent = "difficulty " + fmt(S.difficulty);
+  var netKh = 1790 + S.height * 6;
+  $("metaNet").textContent = "network " + fmtHash(netKh);
+  $("metaShare").textContent = "your share " + (hash > 0 ? (hash / (netKh + hash) * 100).toFixed(2) : "0.00") + "%";
+  $("pfValue").textContent = "$" + (S.balance * S.price).toFixed(4);
+  $("pfMined").textContent = fmt(Math.floor(S.lifetimeMined)) + " XMZ";
+  var comboMult = 1 + Math.floor(comboCount / 10) * 0.5;
+  $("combo").textContent = comboCount >= 5
+    ? "🔥 combo ×" + comboCount + (comboMult > 1 ? " · share bonus +" + Math.round((comboMult-1)*100) + "%" : "")
+    : "";
+  renderShop();
+}
+function renderPrice(){
+  var hist = S.priceHistory;
+  var first = hist[0], chg = ((S.price - first) / first) * 100;
+  $("priceNow").textContent = "$" + S.price.toFixed(6);
+  var chgEl = $("priceChg");
+  chgEl.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
+  chgEl.className = "chg " + (chg >= 0 ? "up" : "down");
+  var min = Math.min.apply(null, hist), max = Math.max.apply(null, hist), range = (max - min) || 1;
+  var pts = hist.map(function(p, idx){
+    var x = (idx / (hist.length - 1)) * 320;
+    var yy = 56 - ((p - min) / range) * 48;
+    return x.toFixed(1) + "," + yy.toFixed(1);
+  }).join(" ");
+  $("sparkLine").setAttribute("points", pts);
+  $("sparkLine").setAttribute("stroke", chg >= 0 ? "var(--accent-bright)" : "var(--red)");
+}
+
+/* ---------- loops ---------- */
+var lastTick = Date.now();
+setInterval(function(){
+  var now = Date.now();
+  var dt = Math.min((now - lastTick) / 1000, 5);
+  lastTick = now;
+  var y = yieldPerSec();
+  if (y > 0){
+    earn(y * dt);
+    addBlockProgress(rawHashrate() * 0.055 * dt);
+  }
+  if (now > comboUntil && comboCount !== 0){ comboCount = 0; }
+  render();
+}, 500);
+
+setInterval(function(){
+  /* simulated price random walk */
+  var drift = (Math.random() - 0.485) * 0.045;
+  S.price = Math.max(0.00008, S.price * (1 + drift));
+  S.priceHistory.push(S.price);
+  if (S.priceHistory.length > 42) S.priceHistory.shift();
+  renderPrice();
+}, 2200);
+
+setInterval(function(){
+  var lines = [
+    "<span class='dim'>new job from pool</span> · height #" + (S.height + 1) + " · target " + randHex(8),
+    "<span class='dim'>ping pool zero</span> · " + (18 + Math.floor(Math.random()*40)) + " ms · stratum ok",
+    "<span class='dim'>network hashrate</span> · " + fmtHash(1790 + S.height * 6) + " · difficulty " + fmt(S.difficulty)
+  ];
+  if (rawHashrate() > 0) lines.push("<span class='dim'>workers hashing</span> · " + totalWorkers() + " online · " + fmtHash(rawHashrate()));
+  log(lines[Math.floor(Math.random() * lines.length)]);
+}, 9000);
+
+/* ---------- wiring ---------- */
+$("mineBtn").addEventListener("click", mineShare);
+document.addEventListener("keydown", function(e){
+  if (e.code === "Space" && !e.repeat && document.activeElement === document.body){
+    e.preventDefault(); mineShare(null);
+  }
+});
+function setBulk(n){
+  bulk = n;
+  $("bulk1").setAttribute("aria-pressed", n === 1 ? "true" : "false");
+  $("bulk10").setAttribute("aria-pressed", n === 10 ? "true" : "false");
+  renderShop();
+}
+$("bulk1").addEventListener("click", function(){ setBulk(1); });
+$("bulk10").addEventListener("click", function(){ setBulk(10); });
+
+document.querySelectorAll(".tabs [data-tab]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".tabs [data-tab]").forEach(function(b){
+      b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      $("page-" + b.getAttribute("data-tab")).hidden = b !== btn;
+    });
+  });
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  this.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  if (soundOn) beep(760, 0.12, "triangle");
+});
+$("resetBtn").addEventListener("click", function(){ $("resetDialog").showModal(); });
+$("resetCancel").addEventListener("click", function(){ $("resetDialog").close(); });
+$("resetConfirm").addEventListener("click", function(){
+  var keepPrice = S.price;
+  S = freshState(); S.price = keepPrice;
+  for (var k=0;k<42;k++) S.priceHistory.push(S.price);
+  comboCount = 0;
+  $("log").innerHTML = "";
+  bootLog();
+  $("resetDialog").close();
+  toast("Rig reset. Fresh wallet, zero hashrate — happy mining!");
+  render(); renderPrice();
+});
+
+function bootLog(){
+  log("<span class='dim'>xmz-miner v1.0</span> · RandomX · connected to pool zero");
+  log("<span class='dim'>wallet loaded</span> · balance 0 XMZ · pool fee 1%");
+  log("⛏️ tap the coin to submit your first share");
+}
+bootLog();
+buildShop();
+render();
+renderPrice();
+})();
+</script>
+</body>
+</html>
