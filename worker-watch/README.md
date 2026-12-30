@@ -1,28 +1,36 @@
 # Worker Watch — XMZ CPU Mining Worker Monitor
 
-Worker Watch is a small, free web app for CPU miners in the Monzero (XMZ)
-ecosystem. Paste your XMZ wallet address and see:
+Worker Watch is a small, free, privacy-first web app for CPU miners in the
+Monzero (XMZ) ecosystem. XMZ is a privacy coin, so Worker Watch is
+**demo/manual only**: it never asks for a wallet address and never looks up
+anyone's workers or balance.
 
-- workers online / offline (online = 5-minute hashrate above zero)
-- hashrate over 5 minutes and 1 hour
-- pending balance and total already paid
-- distance to the next payout
+Type in your own numbers by hand:
+
+- worker names and hashrate (H/s)
+- pending balance (XMZ) and payout target (XMZ)
+- estimated XMZ per day
+
+and see:
+
+- workers online / offline, with a mark offline/online simulation
+- total hashrate of online workers
+- distance to the payout target and a simple next-payout estimate
 - a warning from Bram, the mine guard, when a worker goes quiet
 
-No sign-up, no password, no seed phrase, no deposit. The address stays in
-your browser; the page only reads public pool statistics.
+No sign-up, no password, no seed phrase, no deposit. Everything is calculated
+in your browser; nothing is sent anywhere.
 
 ## Run it
 
 Open `index.html` in any browser, or visit the live GitHub Pages site.
-Use **Try demo data** to see the layout without an address.
+Use **Try demo data** to see the layout with sample numbers.
 
 ## Honest limits
 
-- Numbers come from the public pool API. If that API is unreachable from your
-  browser, the page says so and demo data still works.
-- The payout figure is an estimate based on the pool minimum and your pending
-  balance. Network difficulty and hashrate change, so it is not a promise.
+- All numbers are typed in by you. The payout estimate is only as good as
+  the daily figure you enter.
+- Network difficulty and hashrate change, so the estimate is not a promise.
 
 ## Monzero corner
 

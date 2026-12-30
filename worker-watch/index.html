@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Worker Watch — XMZ CPU Mining Worker Monitor & Payout Estimate</title>
-<meta name="description" content="Worker Watch helps small CPU miners check XMZ workers online or offline, hashrate, pending balance and next payout estimate. Free, no sign-up, privacy-friendly Monzero corner inside.">
+<meta name="description" content="Worker Watch helps small CPU miners track XMZ workers, hashrate, pending balance and next payout estimate by hand. Free, no sign-up, privacy-first: no wallet address, no tracking, Monzero corner inside.">
 <meta name="keywords" content="XMZ, CPU mining, Monzero, worker monitor, hashrate, payout estimate, privacy coin, RandomX">
 <meta property="og:title" content="Worker Watch — XMZ CPU Mining Worker Monitor">
-<meta property="og:description" content="Check your XMZ mining workers, hashrate, pending balance and payout estimate in one small page.">
+<meta property="og:description" content="Track your XMZ mining workers, hashrate, pending balance and payout estimate by hand — privacy-first, nothing leaves your browser.">
 <meta property="og:type" content="website">
 <style>
 :root{--bg:#0d1512;--card:#16211c;--line:#2a3a32;--text:#e8f2ec;--muted:#9db8a9;--acc:#35d07f;--warn:#ffb020;--bad:#ff5a5a}
@@ -17,8 +17,10 @@ h1{font-size:2rem;margin:.2em 0}h2{font-size:1.25rem;margin-top:1.6em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
 label{display:block;font-weight:600;margin-bottom:6px}
 input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0a100d;color:var(--text);font-size:1rem}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 button{background:var(--acc);color:#04150b;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer;margin:10px 8px 0 0}
 button.secondary{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button.small{padding:6px 10px;font-size:.85rem;margin:0 4px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .stat{background:#0a100d;border:1px solid var(--line);border-radius:12px;padding:12px}
 .stat b{display:block;font-size:1.35rem}.stat span{color:var(--muted);font-size:.9rem}
@@ -26,40 +28,53 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 .on{color:var(--acc);font-weight:700}.off{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
 .muted{color:var(--muted)}a{color:var(--acc)}
 .hero{display:flex;gap:14px;align-items:flex-start}.hero .face{font-size:2.6rem;line-height:1}
-@media(max-width:560px){h1{font-size:1.6rem}th:nth-child(4),td:nth-child(4){display:none}}
+@media(max-width:560px){h1{font-size:1.6rem}}
 </style>
 </head>
 <body>
 <header>
 <h1>Worker Watch — XMZ CPU Mining Worker Monitor</h1>
-<p>Small CPU miners lose hours when a worker quietly stops. Worker Watch shows your XMZ workers online or offline, hashrate, pending balance and a simple next-payout estimate — free, no sign-up, no password, no seed phrase. Ever.</p>
+<p>Small CPU miners lose hours when a worker quietly stops. Worker Watch is a privacy-first notebook for your rig: type in your workers, hashrate and pending balance by hand, and Bram estimates your next payout and warns you about quiet workers. No wallet address, no sign-up, no password, no seed phrase. Ever. Nothing leaves your browser.</p>
 </header>
 <main>
-<section class="card" aria-label="Check your workers">
-<label for="addr">Your XMZ wallet address</label>
-<input id="addr" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Paste your XMZ address">
-<button id="check" type="button">Check workers</button>
+<section class="card" aria-label="Add a worker by hand">
+<h2>Add a worker</h2>
+<div class="form">
+<div><label for="w-name">Worker name</label><input id="w-name" type="text" autocomplete="off" placeholder="e.g. rig-one"></div>
+<div><label for="w-hash">Hashrate (H/s)</label><input id="w-hash" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 420"></div>
+</div>
+<button id="add" type="button">Add worker</button>
 <button id="demo" type="button" class="secondary">Try demo data</button>
+<button id="clear" type="button" class="secondary">Clear all</button>
 <p id="msg" class="muted" role="status"></p>
 </section>
 
-<section id="results" hidden>
+<section class="card" aria-label="Payout estimate inputs">
+<h2>Payout estimate</h2>
+<div class="form">
+<div><label for="pending">Pending balance (XMZ)</label><input id="pending" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 6.35"></div>
+<div><label for="target">Payout target (XMZ)</label><input id="target" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 10"></div>
+<div><label for="daily">Estimated XMZ per day</label><input id="daily" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 2.5"></div>
+</div>
+<button id="calc" type="button">Calculate estimate</button>
+</section>
+
+<section id="results">
 <div class="grid">
-<div class="stat"><span>Workers online</span><b id="s-online">–</b></div>
-<div class="stat"><span>Hashrate (5 min)</span><b id="s-m5">–</b></div>
-<div class="stat"><span>Hashrate (1 hour)</span><b id="s-h1">–</b></div>
+<div class="stat"><span>Workers online</span><b id="s-online">0 / 0</b></div>
+<div class="stat"><span>Total hashrate (online)</span><b id="s-hash">0 H/s</b></div>
 <div class="stat"><span>Pending balance</span><b id="s-pending">–</b></div>
-<div class="stat"><span>Already paid</span><b id="s-paid">–</b></div>
+<div class="stat"><span>Still to go</span><b id="s-togo">–</b></div>
 <div class="stat"><span>Est. next payout</span><b id="s-eta">–</b></div>
 </div>
 <div class="card">
 <h2>Your workers</h2>
 <p id="alert" role="alert"></p>
 <table>
-<thead><tr><th>Worker</th><th>Status</th><th>Hashrate 1h / 5m</th><th>Last share</th></tr></thead>
+<thead><tr><th>Worker</th><th>Status</th><th>Hashrate</th><th>Actions</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
-<p class="muted">A worker counts as online when its 5-minute hashrate is above zero. The payout estimate assumes your recent hashrate and the pool minimum stay the same — it is an estimate, not a promise.</p>
+<p class="muted">Use “Mark offline / online” to simulate a worker stopping — Bram will warn you, just like a real quiet worker. The payout estimate uses only the numbers you type in; network difficulty and hashrate change, so it is an estimate, not a promise.</p>
 </div>
 </section>
 
@@ -81,8 +96,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 </section>
 
 <section class="card">
-<h2>How it works & honest limits</h2>
-<p>Worker Watch reads public pool statistics for the address you enter. Nothing is stored on a server; the address stays in your browser. If the pool API is unreachable from your browser, use the demo data to see how the page works, and try again later. Estimates use recent hashrate only and can change with network difficulty.</p>
+<h2>How it works &amp; honest limits</h2>
+<p>Worker Watch is demo/manual only. XMZ is a privacy coin, so this page never asks for a wallet address and never looks up anyone’s workers or balance. You type in your own worker names, hashrate, pending balance and payout target; everything is calculated in your browser and nothing is sent anywhere. The estimate is only as good as the daily figure you enter.</p>
 </section>
 </main>
 <footer class="muted">
@@ -90,55 +105,67 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 </footer>
 <script>
 "use strict";
-// Public pool statistics API (host kept out of the visible page text).
-var API = "https://" + ["pool","monzero","org"].join(".") + "/api";
-var UNITS = 1e11, MIN_PAYOUT = 1; // XMZ, pool minimum threshold
+var workers = [];
 var $ = function(id){ return document.getElementById(id); };
 function fmt(n,d){ return n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
-function ago(ts){ var s=Math.max(0,Math.floor(Date.now()/1000-ts)); if(s<90)return s+"s ago"; if(s<5400)return Math.round(s/60)+"m ago"; return Math.round(s/3600)+"h ago"; }
-function render(m){
-  var ws=(m.workers||[]).slice().sort(function(a,b){return b.hashrate.h1-a.hashrate.h1;});
-  var on=ws.filter(function(w){return w.hashrate.m5>0;});
-  $("s-online").textContent=on.length+" / "+ws.length;
-  $("s-m5").textContent=fmt(m.hashrates.m5/1000,2)+" KH/s";
-  $("s-h1").textContent=fmt(m.hashrates.h1/1000,2)+" KH/s";
-  var pending=m.pending/UNITS;
-  $("s-pending").textContent=fmt(pending,2)+" XMZ";
-  $("s-paid").textContent=fmt(m.paid/UNITS,2)+" XMZ";
-  // Rough daily estimate: pending growth is unknown, so estimate from share of pool is skipped;
-  // instead show distance to minimum payout.
-  $("s-eta").textContent = pending>=MIN_PAYOUT ? "ready / soon" : fmt(MIN_PAYOUT-pending,2)+" XMZ to go";
-  var dead=ws.filter(function(w){return w.hashrate.m5<=0;});
-  $("alert").innerHTML = dead.length
-    ? '<span class="warn">Bram says: '+dead.length+' worker(s) quiet — '+dead.map(function(w){return w.name;}).join(", ")+'. Check them before you lose more mining time.</span>'
+function esc(s){ return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function num(id){ var v=parseFloat($(id).value); return isFinite(v)&&v>0?v:0; }
+function render(){
+  var on=workers.filter(function(w){return w.online;});
+  var dead=workers.filter(function(w){return !w.online;});
+  var total=on.reduce(function(s,w){return s+w.hash;},0);
+  $("s-online").textContent=on.length+" / "+workers.length;
+  $("s-hash").textContent=total>=1000?fmt(total/1000,2)+" KH/s":Math.round(total)+" H/s";
+  var pending=num("pending"), target=num("target"), daily=num("daily");
+  $("s-pending").textContent=pending?fmt(pending,2)+" XMZ":"–";
+  if(target>0){
+    var togo=Math.max(0,target-pending);
+    $("s-togo").textContent=togo===0?"target reached":fmt(togo,2)+" XMZ";
+    $("s-eta").textContent=togo===0?"ready / soon":(daily>0?"about "+fmt(togo/daily,1)+" day(s)":"enter XMZ/day");
+  } else { $("s-togo").textContent="–"; $("s-eta").textContent="–"; }
+  $("alert").innerHTML=!workers.length
+    ? '<span class="muted">Bram is waiting — add a worker above, or try the demo data.</span>'
+    : dead.length
+    ? '<span class="warn">Bram says: '+dead.length+' worker(s) quiet — '+dead.map(function(w){return esc(w.name);}).join(", ")+'. Check them before you lose more mining time.</span>'
     : '<span class="on">Bram says: all workers hashing. Sleep well, miner.</span>';
-  $("rows").innerHTML=ws.map(function(w){
-    var online=w.hashrate.m5>0;
-    return "<tr><td>"+w.name+"</td><td class='"+(online?"on":"off")+"'>"+(online?"online":"offline")+"</td><td>"+
-      Math.round(w.hashrate.h1)+" / "+Math.round(w.hashrate.m5)+" H/s</td><td>"+ago(w.last)+"</td></tr>";
+  $("rows").innerHTML=workers.map(function(w,i){
+    return "<tr><td>"+esc(w.name)+"</td><td class='"+(w.online?"on":"off")+"'>"+(w.online?"online":"offline")+"</td><td>"+
+      Math.round(w.hash)+" H/s</td><td>"+
+      '<button type="button" class="small secondary" data-toggle="'+i+'">Mark '+(w.online?"offline":"online")+"</button>"+
+      '<button type="button" class="small secondary" data-remove="'+i+'">Remove</button></td></tr>';
   }).join("");
-  $("results").hidden=false;
 }
-function demo(){
-  var now=Math.floor(Date.now()/1000);
-  render({pending:6.35*UNITS,paid:45379.06*UNITS,hashrates:{m5:21650,h1:19740},workers:[
-    {name:"rig-one",hashrate:{m5:970,h1:609},last:now-20},
-    {name:"old-laptop",hashrate:{m5:557,h1:597},last:now-45},
-    {name:"vm-miner",hashrate:{m5:195,h1:288},last:now-70},
-    {name:"sleepy-pc",hashrate:{m5:0,h1:120},last:now-7200}
-  ]});
-  $("msg").textContent="Demo data shown — paste your real address for live numbers.";
-}
-$("demo").addEventListener("click",demo);
-$("check").addEventListener("click",function(){
-  var a=$("addr").value.trim();
-  if(a.length<30){ $("msg").textContent="Please paste a full XMZ wallet address first."; return; }
-  $("msg").textContent="Checking…";
-  fetch(API+"/miner?address="+encodeURIComponent(a))
-    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
-    .then(function(m){ render(m); $("msg").textContent="Live data loaded."; })
-    .catch(function(e){ $("msg").textContent="Could not reach the pool API from this browser ("+e.message+"). Your address was not sent anywhere else. Try again later, or use demo data."; });
+$("rows").addEventListener("click",function(e){
+  var t=e.target.getAttribute("data-toggle"), r=e.target.getAttribute("data-remove");
+  if(t!==null){ workers[+t].online=!workers[+t].online; render(); }
+  if(r!==null){ workers.splice(+r,1); render(); }
 });
+$("add").addEventListener("click",function(){
+  var name=$("w-name").value.trim(), hash=num("w-hash");
+  if(!name){ $("msg").textContent="Give the worker a name first."; return; }
+  workers.push({name:name,hash:hash,online:hash>0});
+  $("w-name").value=""; $("w-hash").value="";
+  $("msg").textContent="Worker added by hand — nothing was sent anywhere.";
+  render();
+});
+$("calc").addEventListener("click",render);
+["pending","target","daily"].forEach(function(id){ $(id).addEventListener("input",render); });
+$("clear").addEventListener("click",function(){
+  workers=[]; $("pending").value=""; $("target").value=""; $("daily").value="";
+  $("msg").textContent="Cleared."; render();
+});
+$("demo").addEventListener("click",function(){
+  workers=[
+    {name:"rig-one",hash:609,online:true},
+    {name:"old-laptop",hash:597,online:true},
+    {name:"vm-miner",hash:288,online:true},
+    {name:"sleepy-pc",hash:120,online:false}
+  ];
+  $("pending").value="6.35"; $("target").value="10"; $("daily").value="2.5";
+  $("msg").textContent="Demo data shown — replace it with your own numbers any time.";
+  render();
+});
+render();
 </script>
 </body>
 </html>
