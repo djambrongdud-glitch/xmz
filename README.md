@@ -1,2 +1,0 @@
-# xmz
-appbot
