@@ -17,4 +17,4 @@ Your wallet address is stored only on your device. Wallet address only - never e
 Download APK:
 https://drive.google.com/file/d/1JkMmZJkJVLy3eOXMwfhLCO9kxl4hA9aU/view?usp=drivesdk
 
-Web version: open index.html in this repository.
+Web version: open XMZ Watch.html in this repository.
