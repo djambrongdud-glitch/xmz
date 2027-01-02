@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>XMZ Watch</title>
+    <style>
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: #0a0e13;
+        color: #eef3f8;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 17px;
+        line-height: 1.45;
+        padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 18px 16px 8px; }
+      h1 { font-size: 28px; margin: 2px 0 2px; letter-spacing: -0.02em; }
+      .sub { color: #93a4b8; font-size: 15px; margin: 0 0 16px; }
+      .sub b { color: #c9d6e4; font-weight: 600; }
+
+      button {
+        font: inherit; cursor: pointer; border: 0; border-radius: 14px;
+        min-height: 52px; padding: 12px 18px; font-weight: 700;
+      }
+      button:active { transform: scale(0.99); }
+      button:disabled { opacity: 0.55; cursor: wait; }
+      .btn-cek {
+        width: 100%; background: #22c55e; color: #06130a; font-size: 20px;
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+      }
+      .btn-cek .spin {
+        width: 20px; height: 20px; border-radius: 50%; flex: none; display: none;
+        border: 3px solid rgba(6,19,10,0.3); border-top-color: #06130a;
+        animation: putar 0.8s linear infinite;
+      }
+      .btn-cek.loading .spin { display: block; }
+      @keyframes putar { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .btn-cek .spin { animation: none; } }
+
+      .error {
+        display: none; margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+        background: #2a1215; border: 1px solid #7f1d1d; color: #fecaca;
+      }
+      .error.show { display: block; }
+      .error p { margin: 0 0 10px; font-size: 16px; }
+      .error button { background: #ef4444; color: #fff; width: 100%; font-size: 17px; }
+
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+      .card {
+        background: #141c26; border: 1px solid #223041; border-radius: 16px;
+        padding: 14px 16px; min-width: 0;
+      }
+      .card.wide { grid-column: 1 / -1; }
+      .card .label { color: #93a4b8; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+      .card .value {
+        font-size: 30px; font-weight: 800; letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .card .value .unit { font-size: 16px; font-weight: 600; color: #93a4b8; }
+      .card .note { color: #93a4b8; font-size: 14px; font-variant-numeric: tabular-nums; }
+      .jalan-ok { color: #4ade80; }
+      .jalan-ada-off { color: #fbbf24; }
+      .paid-value { color: #fbbf24; }
+
+      .btn-reset {
+        width: 100%; margin-top: 10px; background: #1c2836; color: #c9d6e4;
+        border: 1px solid #2c3e54; font-size: 16px; min-height: 48px;
+      }
+      .confirm {
+        display: none; margin-top: 10px; padding: 14px 16px; border-radius: 14px;
+        background: #241a08; border: 1px solid #92600a; color: #fde68a;
+      }
+      .confirm.show { display: block; }
+      .confirm p { margin: 0 0 12px; font-size: 16px; }
+      .confirm .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .confirm .ya { background: #f59e0b; color: #1a1002; }
+      .confirm .batal { background: #1c2836; color: #eef3f8; border: 1px solid #2c3e54; }
+      .anchor-note { color: #64788f; font-size: 13px; margin: 8px 2px 0; }
+      .price-up { color: #4ade80; } .price-down { color: #f87171; } .price-flat { color: #93a4b8; }
+      .history { background: #101720; border: 1px solid #223041; border-radius: 16px; padding: 6px 16px; margin-top: 10px; }
+      .history .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1a2534; font-size: 14px; font-variant-numeric: tabular-nums; }
+      .history .row:last-child { border-bottom: 0; }
+      .history .when { color: #93a4b8; white-space: nowrap; }
+
+      .list-head {
+        display: flex; justify-content: space-between; align-items: baseline;
+        margin: 24px 2px 8px;
+      }
+      .list-head h2 { font-size: 20px; margin: 0; }
+      .list-head span { color: #93a4b8; font-size: 14px; font-weight: 600; }
+      .workers {
+        background: #101720; border: 1px solid #223041; border-radius: 16px;
+        overflow: hidden;
+      }
+      .worker {
+        display: flex; align-items: center; gap: 10px;
+        padding: 11px 16px; border-bottom: 1px solid #1a2534;
+        min-height: 48px;
+      }
+      .worker:last-child { border-bottom: 0; }
+      .worker .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; flex: none; }
+      .worker .name {
+        font-weight: 650; font-size: 18px; overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+      }
+      .worker .hash {
+        font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px;
+        text-align: right; white-space: nowrap;
+      }
+      .worker .hash .sep { color: #64788f; font-weight: 500; }
+      .worker.off { background: #221114; }
+      .worker.off .dot { background: #ef4444; }
+      .worker.off .name, .worker.off .hash { color: #f87171; }
+      .worker .off-info {
+        display: block; font-size: 13px; font-weight: 700; color: #f87171;
+        text-align: right; font-variant-numeric: tabular-nums;
+      }
+      .empty { padding: 28px 16px; text-align: center; color: #93a4b8; }
+
+      .bottom-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+        background: rgba(10,14,19,0.92); backdrop-filter: blur(8px);
+        border-top: 1px solid #223041;
+        padding: 10px 16px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .bottom-bar .inner { max-width: 640px; margin: 0 auto; }
+    
+      /* Layar awal: gaya Worker Watch pribadi */
+      body.awal-mode { background: #0d1512; padding-bottom: 16px; }
+      #layarSwit[hidden], #layarAwal[hidden] { display: none; }
+      #layarAwal main { max-width: 760px; }
+      #layarAwal h1 { font-size: 1.6rem; margin: .2em 0; }
+      #layarAwal .muted { color: #9db8a9; font-size: .9rem; }
+      #layarAwal .awal-card { background: #16211c; border: 1px solid #2a3a32; border-radius: 14px; padding: 16px; margin: 14px 0; }
+      #layarAwal label { display: block; font-weight: 600; margin-bottom: 6px; }
+      #layarAwal input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3a32; background: #0a100d; color: #e8f2ec; font-size: .95rem; font-family: inherit; }
+      #layarAwal button { background: #35d07f; color: #04150b; border-radius: 10px; padding: 12px 18px; font-size: 1rem; min-height: 0; margin: 10px 8px 0 0; }
+      #layarAwal button.secondary { background: transparent; color: #35d07f; border: 1px solid #35d07f; }
+      #layarAwal .warn { color: #ffb020; }
+    </style>
+  </head>
+  <body class="awal-mode">
+<div id="layarAwal">
+    <main>
+      <h1>⛏️ XMZ Watch</h1>
+      <p class="muted">Track your XMZ mining workers, hashrate, pending and paid balance. Your wallet address is stored only in this browser and is used only to fetch your own mining data from the pool. Never enter your seed phrase — wallet address only.</p>
+      <div class="awal-card">
+        <label for="addr">XMZ wallet address</label>
+        <input id="addr" placeholder="Paste your wallet address here" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" id="goAwal">Enter wallet address</button>
+        <button type="button" id="forgetAwal" class="secondary">Clear saved address</button>
+        <p class="muted" id="statusAwal">Enter your wallet address, then tap the button.</p>
+      </div>
+    </main>
+    </div>
+    <div id="layarSwit" hidden>
+    <main>
+      <h1>XMZ Mining Dashboard</h1>
+      <p class="sub">Last checked: <b id="lastChecked">not checked yet</b><br />
+      Auto-refresh every 1 minute<span id="countdown"></span></p>
+
+      <div class="error" id="errorBox" role="alert">
+        <p id="errorText">Failed to load data from the pool. Check your internet connection and try again.</p>
+        <button type="button" class="btn-refresh">Try again</button>
+      </div>
+
+      <section class="grid" aria-label="Summary">
+        <div class="card wide">
+          <div class="label">Workers online</div>
+          <div class="value" id="jalan">–</div>
+          <div class="note" id="jalanNote">Waiting for data…</div>
+        </div>
+        <div class="card">
+          <div class="label">Hashrate (5 min)</div>
+          <div class="value"><span id="totalM5">–</span> <span class="unit">KH/s</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Hashrate (1 hour)</div>
+          <div class="value"><span id="totalH1">–</span> <span class="unit">KH/s</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Paid since reset</div>
+          <div class="value paid-value"><span id="paidBaru">–</span> <span class="unit">XMZ</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Pending</div>
+          <div class="value"><span id="pending">–</span> <span class="unit">XMZ</span></div>
+        </div>
+        <div class="card">
+          <div class="label">Pool</div>
+          <div class="value"><span id="poolHash">–</span> <span class="unit">MH/s</span></div>
+          <div class="note" id="poolNote"></div>
+        </div>
+        <div class="card">
+          <div class="label">Network</div>
+          <div class="value"><span id="netHash">–</span> <span class="unit">MH/s</span></div>
+          <div class="note" id="netNote"></div>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="Total paid by pool">
+        <div class="card wide">
+          <div class="label">Total paid by pool</div>
+          <div class="value paid-value"><span id="totalPaid">–</span> <span class="unit">XMZ</span></div>
+          <div class="note">Total XMZ paid out by the pool to this wallet.</div>
+        </div>
+      </section>
+
+      <div class="list-head">
+        <h2>XMZ price</h2>
+        <span>XMZ/USDT</span>
+      </div>
+      <section class="grid" aria-label="XMZ price" style="margin-top:0">
+        <div class="card">
+          <div class="label">NoirTrade</div>
+          <div class="value" style="font-size:24px"><span id="priceNoir">–</span> <span class="unit">USDT</span></div>
+          <div class="note" id="priceNoirNote">Waiting for data…</div>
+        </div>
+        <div class="card">
+          <div class="label">Xendris</div>
+          <div class="value" style="font-size:24px"><span id="priceXendris">–</span> <span class="unit">USDT</span></div>
+          <div class="note" id="priceXendrisNote">Waiting for data…</div>
+        </div>
+      </section>
+      <div class="history" id="priceHistory">
+        <div class="row"><span class="when">Price history</span><span>no records yet</span></div>
+      </div>
+      <p class="anchor-note">Prices are recorded on this device at each refresh. If a price is unavailable, no value is made up.</p>
+
+      <button type="button" class="btn-reset" id="btnGanti">Change wallet</button>
+      <button type="button" class="btn-reset" id="btnReset">Reset paid counter</button>
+      <div class="confirm" id="confirmBox">
+        <p>Reset the paid counter to 0 from now? Your paid balance is not lost; only the counter on this device starts again from 0.</p>
+        <div class="row">
+          <button type="button" class="ya" id="confirmYa">Yes, reset</button>
+          <button type="button" class="batal" id="confirmBatal">Cancel</button>
+        </div>
+      </div>
+      <p class="anchor-note" id="anchorNote"></p>
+
+      <div class="list-head">
+        <h2>Workers</h2>
+        <span>h1 / m5</span>
+      </div>
+      <div class="workers" id="workerList">
+        <div class="empty">Loading workers…</div>
+      </div>
+    </main>
+
+    <div class="bottom-bar">
+      <div class="inner">
+        <button type="button" class="btn-cek btn-refresh">
+          <span class="spin" aria-hidden="true"></span>
+          <span class="btn-label">Refresh now</span>
+        </button>
+      </div>
+    </div>
+
+    </div>
+
+    <script>
+      var API_BASE = "https://" + ["pool", "monzero", "org"].join(".") + "/api";
+      var STATS_URL = API_BASE + "/stats";
+      var walletAddress = "";
+      function minerUrl() { return API_BASE + "/miner?address=" + encodeURIComponent(walletAddress); }
+      var DEFAULT_ANCHOR = 45498.44347174676;
+      var ANCHOR_KEY = "cek-swit-anchor-paid";
+      var ATOMIC = 1e11;
+
+      var nf2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+      var lastPaidXMZ = null;
+      var lastPendingXMZ = null;
+      var lastPrices = { noir: null, xendris: null };
+      var PRICE_HISTORY_KEY = "cek-swit-price-history";
+      var loading = false;
+      var REFRESH_SECONDS = 60;
+      var secondsLeft = REFRESH_SECONDS;
+
+      function $(id) { return document.getElementById(id); }
+
+      function getAnchor() {
+        try {
+          var stored = localStorage.getItem(ANCHOR_KEY);
+          if (stored !== null) {
+            var v = parseFloat(stored);
+            if (isFinite(v)) return { value: v, stored: true };
+          }
+        } catch (e) { /* localStorage unavailable, use default */ }
+        return { value: DEFAULT_ANCHOR, stored: false };
+      }
+
+      function jamMenit(epochSeconds) {
+        var d = new Date(epochSeconds * 1000);
+        if (isNaN(d.getTime())) return "--.--";
+        var hh = String(d.getHours()).padStart(2, "0");
+        var mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + "." + mm;
+      }
+
+      function setLoading(on) {
+        loading = on;
+        var btns = document.querySelectorAll(".btn-refresh");
+        btns.forEach(function (b) {
+          b.disabled = on;
+          b.classList.toggle("loading", on);
+          var label = b.querySelector(".btn-label");
+          if (label) label.textContent = on ? "Loading…" : "Refresh now";
+        });
+      }
+
+      function showError(message) {
+        $("errorText").textContent = message;
+        $("errorBox").classList.add("show");
+      }
+      function hideError() { $("errorBox").classList.remove("show"); }
+
+      function render(miner, stats) {
+        var workers = (miner.workers || []).filter(function (w) {
+          return w && w.name !== "sta" && w.name !== "bloon";
+        });
+        workers.sort(function (a, b) {
+          var ha = (a.hashrate && a.hashrate.h1) || 0;
+          var hb = (b.hashrate && b.hashrate.h1) || 0;
+          return hb - ha;
+        });
+
+        var total = workers.length;
+        var on = workers.filter(function (w) {
+          return w.hashrate && w.hashrate.m5 > 0;
+        }).length;
+        var off = total - on;
+
+        var jalanEl = $("jalan");
+        jalanEl.textContent = on + "/" + total;
+        jalanEl.className = "value " + (off === 0 ? "jalan-ok" : "jalan-ada-off");
+        $("jalanNote").textContent = off === 0
+          ? "All workers are online."
+          : off + " worker(s) offline, highlighted in red below.";
+
+        var hr = miner.hashrates || {};
+        $("totalM5").textContent = nf2.format((hr.m5 || 0) / 1000);
+        $("totalH1").textContent = nf2.format((hr.h1 || 0) / 1000);
+
+        lastPaidXMZ = (miner.paid || 0) / ATOMIC;
+        $("totalPaid").textContent = nf2.format(lastPaidXMZ);
+        var anchor = getAnchor();
+        $("paidBaru").textContent = nf2.format(lastPaidXMZ - anchor.value);
+        lastPendingXMZ = (miner.pending || 0) / ATOMIC;
+        $("pending").textContent = nf2.format(lastPendingXMZ);
+        $("anchorNote").textContent = anchor.stored
+          ? "Paid counter starts from the last reset on this device."
+          : "";
+
+        if (stats && stats.pool) {
+          $("poolHash").textContent = nf2.format((stats.pool.hashrate || 0) / 1e6);
+          var bits = [];
+          if (stats.pool.miners != null) bits.push(nf0.format(stats.pool.miners) + " miner");
+          if (stats.pool.workers != null) bits.push(nf0.format(stats.pool.workers) + " worker");
+          $("poolNote").textContent = bits.join(" · ");
+        }
+        if (stats && stats.network) {
+          $("netHash").textContent = nf2.format((stats.network.hashrate || 0) / 1e6);
+          $("netNote").textContent = stats.network.height != null
+            ? "Block height " + nf0.format(stats.network.height)
+            : "";
+        }
+
+        var list = $("workerList");
+        list.innerHTML = "";
+        if (total === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "No workers found for this wallet address.";
+          list.appendChild(empty);
+          return;
+        }
+        workers.forEach(function (w) {
+          var m5 = (w.hashrate && w.hashrate.m5) || 0;
+          var h1 = (w.hashrate && w.hashrate.h1) || 0;
+          var isOff = m5 <= 0;
+
+          var row = document.createElement("div");
+          row.className = "worker" + (isOff ? " off" : "");
+
+          var dot = document.createElement("span");
+          dot.className = "dot";
+          row.appendChild(dot);
+
+          var name = document.createElement("span");
+          name.className = "name";
+          name.textContent = w.name || "(unnamed)";
+          row.appendChild(name);
+
+          var hash = document.createElement("span");
+          hash.className = "hash";
+          var nums = document.createElement("span");
+          nums.textContent = nf0.format(Math.round(h1)) + "/" + nf0.format(Math.round(m5));
+          hash.appendChild(nums);
+          if (isOff) {
+            var info = document.createElement("span");
+            info.className = "off-info";
+            info.textContent = "OFF · last seen " + jamMenit(w.last);
+            hash.appendChild(info);
+          }
+          row.appendChild(hash);
+          list.appendChild(row);
+        });
+      }
+
+      function fetchJson(url) {
+        return fetch(url, { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        });
+      }
+
+
+      function fmtPrice(v) {
+        if (v == null || !isFinite(v)) return "–";
+        return "$" + v.toFixed(6);
+      }
+      function loadPriceHistory() {
+        try {
+          var raw = localStorage.getItem(PRICE_HISTORY_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function savePriceHistory(arr) {
+        try { localStorage.setItem(PRICE_HISTORY_KEY, JSON.stringify(arr.slice(-500))); } catch (e) {}
+      }
+      function changeNote(now, prev) {
+        if (now == null) return "price unavailable";
+        if (prev == null) return "first record";
+        if (now > prev) return "up from " + fmtPrice(prev);
+        if (now < prev) return "down from " + fmtPrice(prev);
+        return "unchanged from previous record";
+      }
+      function renderPriceHistory(history) {
+        var box = $("priceHistory");
+        box.innerHTML = "";
+        var rows = history.slice(-8).reverse();
+        if (!rows.length) {
+          box.innerHTML = '<div class="row"><span class="when">Price history</span><span>no records yet</span></div>';
+          return;
+        }
+        rows.forEach(function (r) {
+          var d = new Date(r.t);
+          var when = d.toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+          var row = document.createElement("div");
+          row.className = "row";
+          var left = document.createElement("span"); left.className = "when"; left.textContent = when;
+          var right = document.createElement("span");
+          right.textContent = "Noir " + fmtPrice(r.noir) + " · Xendris " + fmtPrice(r.xendris);
+          row.appendChild(left); row.appendChild(right);
+          box.appendChild(row);
+        });
+      }
+      function fetchPrices() {
+        var noirP = fetchJson("https://noirtrade.com/api/v1/tickers").then(function (arr) {
+          var t = (arr || []).filter(function (x) { return x.ticker_id === "XMZ_USDT"; })[0];
+          if (!t) throw new Error("XMZ_USDT not found");
+          return { last: parseFloat(t.last_price), bid: parseFloat(t.bid), ask: parseFloat(t.ask) };
+        }).catch(function () { return null; });
+        var xendrisP = fetchJson("https://xendris.com/api/public/v1/summary").then(function (arr) {
+          var t = (arr || []).filter(function (x) { return x.trading_pairs === "XMZ_USDT"; })[0];
+          if (!t) throw new Error("XMZ_USDT not found");
+          return { last: parseFloat(t.last_price), bid: parseFloat(t.highest_bid), ask: parseFloat(t.lowest_ask), change24h: parseFloat(t.price_change_percent_24h) };
+        }).catch(function () { return null; });
+        Promise.all([noirP, xendrisP]).then(function (res) {
+          var noir = res[0], xendris = res[1];
+          var history = loadPriceHistory();
+          var prev = history.length ? history[history.length - 1] : null;
+          lastPrices.noir = noir && isFinite(noir.last) ? noir.last : null;
+          lastPrices.xendris = xendris && isFinite(xendris.last) ? xendris.last : null;
+          $("priceNoir").textContent = lastPrices.noir != null ? fmtPrice(lastPrices.noir).slice(1) : "–";
+          $("priceNoirNote").textContent = lastPrices.noir != null
+            ? "bid " + fmtPrice(noir.bid) + " · ask " + fmtPrice(noir.ask) + " · " + changeNote(lastPrices.noir, prev ? prev.noir : null)
+            : "price unavailable";
+          $("priceXendris").textContent = lastPrices.xendris != null ? fmtPrice(lastPrices.xendris).slice(1) : "–";
+          $("priceXendrisNote").textContent = lastPrices.xendris != null
+            ? "bid " + fmtPrice(xendris.bid) + " · ask " + fmtPrice(xendris.ask) +
+              (isFinite(xendris.change24h) ? " · 24h " + xendris.change24h + "%" : "") +
+              " · " + changeNote(lastPrices.xendris, prev ? prev.xendris : null)
+            : "price unavailable";
+          if (lastPrices.noir != null || lastPrices.xendris != null) {
+            history.push({ t: Date.now(), noir: lastPrices.noir, xendris: lastPrices.xendris });
+            savePriceHistory(history);
+          }
+          renderPriceHistory(history);
+        });
+      }
+
+      function cek() {
+        if (loading || !walletAddress) return;
+        fetchPrices();
+        setLoading(true);
+        Promise.all([fetchJson(minerUrl()), fetchJson(STATS_URL)])
+          .then(function (results) {
+            hideError();
+            render(results[0], results[1]);
+            var now = new Date();
+            $("lastChecked").textContent = now.toLocaleString("en-US", {
+              day: "numeric", month: "short", year: "numeric",
+              hour: "2-digit", minute: "2-digit", second: "2-digit"
+            });
+          })
+          .catch(function () {
+            showError("Failed to load data from the pool. Check your internet connection and tap Try again.");
+            if (lastPaidXMZ === null) {
+              $("workerList").innerHTML = "";
+              var empty = document.createElement("div");
+              empty.className = "empty";
+              empty.textContent = "No data loaded yet. Tekan Try again di atas.";
+              $("workerList").appendChild(empty);
+              $("jalanNote").textContent = "No data loaded yet.";
+            }
+          })
+          .then(function () {
+            setLoading(false);
+            secondsLeft = REFRESH_SECONDS;
+          });
+      }
+
+      document.querySelectorAll(".btn-refresh").forEach(function (b) {
+        b.addEventListener("click", cek);
+      });
+
+      $("btnReset").addEventListener("click", function () {
+        if (lastPaidXMZ === null) {
+          showError("Paid data has not loaded yet. Tap Refresh now first, then reset.");
+          return;
+        }
+        $("confirmBox").classList.add("show");
+        $("confirmBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      $("confirmBatal").addEventListener("click", function () {
+        $("confirmBox").classList.remove("show");
+      });
+      $("confirmYa").addEventListener("click", function () {
+        if (lastPaidXMZ === null) return;
+        try { localStorage.setItem(ANCHOR_KEY, String(lastPaidXMZ)); } catch (e) { /* ignore */ }
+        $("confirmBox").classList.remove("show");
+        $("paidBaru").textContent = nf2.format(0);
+        $("anchorNote").textContent = "Paid counter starts from the last reset on this device.";
+      });
+
+      setInterval(function () {
+        if (!walletAddress) return;
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          secondsLeft = REFRESH_SECONDS;
+          if (!loading) cek();
+        }
+        $("countdown").textContent = " · next refresh in " + secondsLeft + "s";
+      }, 1000);
+
+      // Start screen: enter wallet first, then show dashboard
+      try {
+        var savedAddr = localStorage.getItem("ww_addr");
+        if (savedAddr) $("addr").value = savedAddr;
+      } catch (e) {}
+      function masukWallet() {
+        var a = $("addr").value.trim();
+        if (!a) {
+          $("statusAwal").textContent = "Please enter your wallet address first.";
+          $("statusAwal").className = "warn";
+          return;
+        }
+        walletAddress = a;
+        try { localStorage.setItem("ww_addr", a); } catch (e) {}
+        $("layarAwal").hidden = true;
+        $("layarSwit").hidden = false;
+        document.body.classList.remove("awal-mode");
+        secondsLeft = REFRESH_SECONDS;
+        renderPriceHistory(loadPriceHistory());
+        cek();
+        window.scrollTo(0, 0);
+      }
+      $("goAwal").addEventListener("click", masukWallet);
+      $("addr").addEventListener("keydown", function (e) { if (e.key === "Enter") masukWallet(); });
+      $("forgetAwal").addEventListener("click", function () {
+        try { localStorage.removeItem("ww_addr"); } catch (e) {}
+        $("addr").value = "";
+        $("statusAwal").textContent = "Saved address cleared from this browser.";
+        $("statusAwal").className = "muted";
+      });
+      $("btnGanti").addEventListener("click", function () {
+        walletAddress = "";
+        $("layarSwit").hidden = true;
+        $("layarAwal").hidden = false;
+        document.body.classList.add("awal-mode");
+        $("statusAwal").textContent = "Enter your wallet address, then tap the button.";
+        $("statusAwal").className = "muted";
+        window.scrollTo(0, 0);
+      });
+    </script>
+  </body>
+</html>
