@@ -19,3 +19,7 @@ https://drive.google.com/file/d/1JkMmZJkJVLy3eOXMwfhLCO9kxl4hA9aU/view?usp=drive
 
 Web version (GitHub Pages):
 Open https://djambrongdud-glitch.github.io/xmz/XMZ%20Watch.html in your browser. No installation needed.
+
+What's new in 1.1:
+- Paid since reset now starts from each wallet's own first check, stored per wallet address.
+- Interface text is now fully in English.
