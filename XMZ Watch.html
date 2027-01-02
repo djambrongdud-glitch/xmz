@@ -268,8 +268,22 @@
       var STATS_URL = API_BASE + "/stats";
       var walletAddress = "";
       function minerUrl() { return API_BASE + "/miner?address=" + encodeURIComponent(walletAddress); }
-      var DEFAULT_ANCHOR = 45498.44347174676;
-      var ANCHOR_KEY = "cek-swit-anchor-paid";
+      var LEGACY_ANCHOR_KEY = "cek-swit-anchor-paid";
+      var ANCHOR_KEY_PREFIX = "cek-swit-anchor-paid:";
+      var legacyAnchorOwner = null;
+      try {
+        legacyAnchorOwner = localStorage.getItem("ww_addr");
+        // Move a pre-1.1 anchor to its owner's per-address key right away,
+        // before the saved address can change, so it is never lost or reused.
+        if (legacyAnchorOwner) {
+          var legacyVal = localStorage.getItem(LEGACY_ANCHOR_KEY);
+          if (legacyVal !== null && isFinite(parseFloat(legacyVal)) &&
+              localStorage.getItem(ANCHOR_KEY_PREFIX + legacyAnchorOwner) === null) {
+            localStorage.setItem(ANCHOR_KEY_PREFIX + legacyAnchorOwner, legacyVal);
+          }
+          if (legacyVal !== null) localStorage.removeItem(LEGACY_ANCHOR_KEY);
+        }
+      } catch (e) {}
       var ATOMIC = 1e11;
 
       var nf2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -285,15 +299,30 @@
 
       function $(id) { return document.getElementById(id); }
 
-      function getAnchor() {
+      function anchorKey() { return ANCHOR_KEY_PREFIX + walletAddress; }
+      function getAnchor(currentPaidXMZ) {
         try {
-          var stored = localStorage.getItem(ANCHOR_KEY);
+          var stored = localStorage.getItem(anchorKey());
           if (stored !== null) {
             var v = parseFloat(stored);
-            if (isFinite(v)) return { value: v, stored: true };
+            if (isFinite(v)) return { value: v, stored: true, created: false };
           }
-        } catch (e) { /* localStorage unavailable, use default */ }
-        return { value: DEFAULT_ANCHOR, stored: false };
+          // Migrate a pre-1.1 anchor only to the wallet it belonged to,
+          // so an existing counter is preserved and never reused for
+          // a different wallet.
+          var legacy = localStorage.getItem(LEGACY_ANCHOR_KEY);
+          if (legacy !== null && (!legacyAnchorOwner || legacyAnchorOwner === walletAddress)) {
+            var lv = parseFloat(legacy);
+            if (isFinite(lv)) {
+              localStorage.setItem(anchorKey(), String(lv));
+              localStorage.removeItem(LEGACY_ANCHOR_KEY);
+              return { value: lv, stored: true, created: false };
+            }
+          }
+          // First check for this wallet: start the counter from now.
+          localStorage.setItem(anchorKey(), String(currentPaidXMZ));
+        } catch (e) { /* localStorage unavailable: counter starts at 0 */ }
+        return { value: currentPaidXMZ, stored: false, created: true };
       }
 
       function jamMenit(epochSeconds) {
@@ -350,13 +379,13 @@
 
         lastPaidXMZ = (miner.paid || 0) / ATOMIC;
         $("totalPaid").textContent = nf2.format(lastPaidXMZ);
-        var anchor = getAnchor();
-        $("paidBaru").textContent = nf2.format(lastPaidXMZ - anchor.value);
+        var anchor = getAnchor(lastPaidXMZ);
+        $("paidBaru").textContent = nf2.format(Math.max(0, lastPaidXMZ - anchor.value));
         lastPendingXMZ = (miner.pending || 0) / ATOMIC;
         $("pending").textContent = nf2.format(lastPendingXMZ);
-        $("anchorNote").textContent = anchor.stored
-          ? "Paid counter starts from the last reset on this device."
-          : "";
+        $("anchorNote").textContent = anchor.created
+          ? "Paid counter starts from your first check on this device."
+          : "Paid counter is saved on this device for this wallet address.";
 
         if (stats && stats.pool) {
           $("poolHash").textContent = nf2.format((stats.pool.hashrate || 0) / 1e6);
@@ -518,7 +547,7 @@
               $("workerList").innerHTML = "";
               var empty = document.createElement("div");
               empty.className = "empty";
-              empty.textContent = "No data loaded yet. Tekan Try again di atas.";
+              empty.textContent = "No data loaded yet. Tap Try again above.";
               $("workerList").appendChild(empty);
               $("jalanNote").textContent = "No data loaded yet.";
             }
@@ -546,7 +575,7 @@
       });
       $("confirmYa").addEventListener("click", function () {
         if (lastPaidXMZ === null) return;
-        try { localStorage.setItem(ANCHOR_KEY, String(lastPaidXMZ)); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(anchorKey(), String(lastPaidXMZ)); } catch (e) { /* ignore */ }
         $("confirmBox").classList.remove("show");
         $("paidBaru").textContent = nf2.format(0);
         $("anchorNote").textContent = "Paid counter starts from the last reset on this device.";
