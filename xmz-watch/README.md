@@ -14,3 +14,7 @@ Enter your wallet address to see:
 Open `xmz-watch.html` in a browser, or use the Android app. Your wallet address is stored only on your own device. Wallet address only.
 
 Version 1.0
+
+## Download APK
+
+[Download APK](https://drive.google.com/file/d/1JkMmZJkJVLy3eOXMwfhLCO9kxl4hA9aU/view?usp=drivesdk)
